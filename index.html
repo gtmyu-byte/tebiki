@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="難問の手引き">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<meta name="format-detection" content="telephone=no">
+<title>入試数学難問の手引き</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="pdf_viewer.css">
+<style>
+:root { --bar: 48px; --top: calc(var(--bar) + env(safe-area-inset-top)); --ac: #6a3d9a; --ac2: #f1ebf8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #e8e9ed; color: #222;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* top bar */
+#bar { position: fixed; z-index: 20; left: 0; right: 0; top: 0; height: var(--top);
+  padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,.97); border-bottom: 1px solid #d9d9e0; }
+.tb { height: 40px; min-width: 44px; padding: 0 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ac);
+  font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.tb:active { background: var(--ac2); }
+.tb[disabled] { color: #c3c3cc; cursor: default; }
+.tb svg { width: 22px; height: 22px; flex: none; }
+#pageBtn { flex: 1; min-width: 0; flex-direction: column; gap: 0; line-height: 1.2; color: #222; }
+#pageLabel { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#pageNum { font-size: 11px; color: #80808a; }
+
+/* document */
+#viewerContainer { position: absolute; top: var(--top); left: 0; right: 0; bottom: 0; overflow: auto; outline: none;
+  -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+#viewer { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.pdfViewer.removePageBorders .page { margin: 8px auto 0; box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+.pdfViewer .page.loadingIcon::after, .pdfViewer .page .loadingIcon { display: none !important; }
+.annotationLayer .linkAnnotation > a { -webkit-tap-highlight-color: rgba(106, 61, 154, .18); }
+@media (hover: none) {
+  .annotationLayer .linkAnnotation > a:hover, .annotationLayer .linkAnnotation:hover { background-color: transparent !important; opacity: 1 !important; }
+}
+
+/* progress marks (○ × △) over the boxes of 総目次・進度表 */
+.pm-layer { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.pm { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; pointer-events: auto; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.pm svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pm:active { background: rgba(106, 61, 154, .10); border-radius: 3px; }
+
+/* banner, toast */
+#banner { position: fixed; z-index: 25; top: calc(var(--top) + 8px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 16px));
+  background: #fff; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.18); padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+#bnBtns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+#bnBtns button { border: 0; border-radius: 8px; padding: 7px 14px; font-size: 14px; background: #ecedf1; cursor: pointer; }
+#bnBtns button.main { background: var(--ac); color: #fff; }
+.bar { height: 6px; border-radius: 3px; background: #e6e2ee; overflow: hidden; margin-top: 8px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ac); transition: width .2s; }
+#toast { position: fixed; z-index: 30; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); background: rgba(30,30,36,.92); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; text-align: center; }
+
+/* first-run / loading screen */
+#gate { position: fixed; z-index: 50; inset: 0; background: #fff; display: flex; align-items: center; justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom)); overflow: auto; }
+.g-card { width: min(420px, 100%); text-align: center; }
+.g-icon { width: 76px; height: 76px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.g-card h1 { font-size: 19px; margin: 14px 0 4px; }
+#gMsg { font-size: 15px; line-height: 1.65; color: #444; margin: 12px 0; }
+#gMsg ol { text-align: left; margin: 10px 0 6px; padding-left: 1.4em; }
+#gMsg .s { font-size: 13px; color: #777; }
+#gForm { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#gPass { flex: 1 1 200px; font-size: 18px; padding: 11px 12px; border: 1.5px solid #cfc8db; border-radius: 10px; outline: none; text-align: center; }
+#gPass:focus { border-color: var(--ac); }
+.g-btn { border: 0; border-radius: 10px; padding: 12px 20px; font-size: 16px; background: var(--ac); color: #fff; cursor: pointer; }
+.g-btn.sub { background: #ecedf1; color: #333; }
+.g-btn[disabled] { opacity: .5; }
+.g-err { color: #c62828; font-size: 14px; width: 100%; margin: 4px 0 0; }
+#gBtns { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-top: 8px; }
+#gProgText { font-size: 13px; color: #777; margin: 8px 0 0; }
+
+/* sheets */
+#scrim { position: fixed; z-index: 40; inset: 0; background: rgba(0,0,0,.28); }
+.sheet { position: fixed; z-index: 41; top: 0; bottom: 0; left: 0; width: min(430px, 100%); background: #fff; display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top); box-shadow: 4px 0 24px rgba(0,0,0,.2); }
+.sheet.right { left: auto; right: 0; width: min(360px, 100%); box-shadow: -4px 0 24px rgba(0,0,0,.2); }
+.sh-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 16px; border-bottom: 1px solid #e3e3e8; font-size: 16px; }
+.sh-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 4px 0 calc(20px + env(safe-area-inset-bottom)); }
+ul.ol { list-style: none; margin: 0; padding: 0; }
+ul.ol.sub { padding-left: 16px; }
+.ol-row { display: flex; align-items: stretch; border-bottom: 1px solid #f0f0f3; }
+.ol-tg { width: 34px; flex: none; border: 0; background: transparent; color: #888; font-size: 13px; cursor: pointer; }
+.ol-tg.none { visibility: hidden; }
+.ol-a { flex: 1; text-align: left; border: 0; background: transparent; padding: 10px 12px 10px 0; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.ol-a:active, .mi:active { background: var(--ac2); }
+.mi { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 13px 18px; font-size: 16px; cursor: pointer; border-bottom: 1px solid #f0f0f3; }
+.minfo { padding: 14px 18px; font-size: 13px; line-height: 1.7; color: #666; }
+.minfo b { color: #333; }
+.minfo .mk { display: inline-block; width: 1.3em; text-align: center; font-weight: 700; }
+
+/* page jump dialog */
+.dlg { position: fixed; z-index: 41; left: 50%; top: calc(var(--top) + 24px); transform: translateX(-50%); width: min(380px, calc(100% - 24px));
+  background: #fff; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.25); padding: 18px; }
+.dlg h2 { font-size: 16px; margin: 0 0 6px; }
+.dlg p { font-size: 13px; color: #666; line-height: 1.6; margin: 0 0 12px; }
+.dlg form { display: flex; gap: 8px; }
+.dlg input { flex: 1; min-width: 0; font-size: 18px; padding: 9px 10px; border: 1.5px solid #cfc8db; border-radius: 9px; outline: none; }
+.dlg input:focus { border-color: var(--ac); }
+.dlg .err { color: #c62828; font-size: 13px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button class="tb" id="backBtn" type="button" disabled aria-label="戻る">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>戻る</span>
+  </button>
+  <button class="tb" id="pageBtn" type="button" aria-label="ページ移動"><span id="pageLabel">&nbsp;</span><span id="pageNum"></span></button>
+  <button class="tb" id="olBtn" type="button" aria-label="しおり">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button class="tb" id="menuBtn" type="button" aria-label="メニュー">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+  </button>
+</div>
+
+<div id="viewerContainer" tabindex="0"><div id="viewer" class="pdfViewer"></div></div>
+
+<div id="banner" hidden><div id="bnText"></div><div class="bar" id="bnBar" hidden><i></i></div><div id="bnBtns"></div></div>
+<div id="toast" hidden></div>
+
+<div id="scrim" hidden></div>
+<div id="olSheet" class="sheet" hidden>
+  <div class="sh-head"><b>しおり</b><button class="tb sh-close" type="button">閉じる</button></div>
+  <div class="sh-body" id="olBody"></div>
+</div>
+<div id="menuSheet" class="sheet right" hidden>
+  <div class="sh-head"><b>メニュー</b><button class="tb sh-close" type="button">閉じる</button></div>
+  <div class="sh-body">
+    <button class="mi" id="miWidth" type="button">幅に合わせる</button>
+    <button class="mi" id="miFit" type="button">ページ全体を表示</button>
+    <button class="mi" id="miToc" type="button">総目次・進度表へ</button>
+    <button class="mi" id="miUpdate" type="button">新しい版を確認</button>
+    <div class="minfo">
+      <b>進度表の記録</b><br>
+      総目次・進度表の□をタップするたびに
+      <span class="mk" style="color:#2563c9">×</span>→<span class="mk" style="color:#e5383b">○</span>→<span class="mk" style="color:#e08600">△</span>→空欄
+      と変わります。記録はこの端末に保存され、本を新しい版にしても残ります。
+    </div>
+    <div class="minfo" id="miInfo"></div>
+  </div>
+</div>
+<div id="jumpDlg" class="dlg" hidden>
+  <h2>ページへ移動</h2>
+  <p>原本のページ番号（「解説 p.11」の11など）か、通しのページ番号を入れてください。</p>
+  <form id="jumpForm" autocomplete="off">
+    <input id="jumpIn" type="text" inputmode="numeric" placeholder="例：11">
+    <button class="g-btn" type="submit">移動</button>
+  </form>
+  <div id="jumpChoice"></div>
+  <p class="err" id="jumpErr" hidden>そのページはありません</p>
+</div>
+
+<div id="gate">
+  <div class="g-card">
+    <img src="icon.png" class="g-icon" alt="">
+    <h1>入試数学難問の手引き</h1>
+    <div id="gMsg">読み込んでいます…</div>
+    <form id="gForm" hidden autocomplete="off">
+      <input id="gPass" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="合言葉">
+      <button type="submit" class="g-btn">開く</button>
+      <p id="gErr" class="g-err" hidden>合言葉が違います。もう一度入れてください。</p>
+    </form>
+    <div id="gProg" hidden><div class="bar"><i></i></div><p id="gProgText"></p></div>
+    <div id="gBtns"></div>
+  </div>
+</div>
+
+<script type="module">
+const APP_VERSION = '1';
+const $ = (s) => document.querySelector(s);
+const LS = { pass: 'tebiki.pass', meta: 'tebiki.meta', pos: 'tebiki.pos', marks: 'tebiki.marks', tip: 'tebiki.tip', safari: 'tebiki.safari' };
+const BOOK_CACHE = 'tebiki-book';
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  json(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  setJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mb = (n) => (n / 1e6).toFixed(n < 1e7 ? 1 : 0);
+
+// ---------------------------------------------------------------- first-run / loading screen
+const G = {
+  show() { $('#gate').hidden = false; },
+  hide() { $('#gate').hidden = true; },
+  msg(html) { $('#gMsg').innerHTML = html; },
+  form(on) { $('#gForm').hidden = !on; $('#gErr').hidden = true; },
+  prog(frac, text) {
+    $('#gProg').hidden = frac == null;
+    if (frac != null) { $('#gProg i').style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%'; $('#gProgText').textContent = text || ''; }
+  },
+  btns(list) {
+    const box = $('#gBtns'); box.innerHTML = '';
+    for (const [label, fn, cls] of list || []) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'g-btn ' + (cls || ''); b.textContent = label; b.onclick = fn; box.appendChild(b);
+    }
+  },
+};
+const waitButton = (label, cls) => new Promise((r) => G.btns([[label, r, cls]]));
+
+// ---------------------------------------------------------------- service worker (offline app files)
+let swReg = null, docReady = false;
+const hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; }).catch(() => {});
+  let reloading = false, firstClaim = !hadController;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (firstClaim) { firstClaim = false; return; }    // the very first install takes over: nothing to refresh
+    if (reloading) return;
+    if (!docReady) { reloading = true; location.reload(); return; }
+    banner('アプリを新しくしました。再読み込みすると反映されます。', [['再読み込み', () => location.reload(), 'main'], ['あとで', hideBanner]]);
+  });
+}
+
+// ---------------------------------------------------------------- passphrase and decryption
+const KANA = { 'か': 'ka', 'き': 'ki', 'く': 'ku', 'け': 'ke', 'こ': 'ko', 'さ': 'sa', 'す': 'su', 'せ': 'se', 'そ': 'so', 'た': 'ta', 'て': 'te', 'と': 'to',
+  'な': 'na', 'に': 'ni', 'ぬ': 'nu', 'ね': 'ne', 'の': 'no', 'は': 'ha', 'へ': 'he', 'ほ': 'ho', 'ま': 'ma', 'み': 'mi', 'む': 'mu', 'め': 'me', 'も': 'mo',
+  'ら': 'ra', 'り': 'ri', 'る': 'ru', 'れ': 're', 'ろ': 'ro', 'あ': 'a', 'い': 'i', 'う': 'u', 'え': 'e', 'お': 'o' };
+function normPass(s) {
+  s = (s || '').normalize('NFKC').toLowerCase().replace(/[\s\u3000・\-ー]/g, '');
+  s = s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  return s.replace(/[\u3041-\u3096]/g, (c) => KANA[c] || c);
+}
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+const keyCache = new Map();
+async function deriveKey(pass, kdf) {
+  const id = pass + '|' + kdf.salt + '|' + kdf.iter;
+  if (!keyCache.has(id)) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    keyCache.set(id, await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(kdf.salt), iterations: kdf.iter, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']));
+  }
+  return keyCache.get(id);
+}
+const decrypt = async (key, u8) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, key, u8.subarray(12)));
+async function passOk(pass, book) {
+  if (!pass) return false;
+  try { return new TextDecoder().decode(await decrypt(await deriveKey(pass, book.kdf), b64(book.check))) === 'tebiki-ok'; }
+  catch (e) { return false; }
+}
+async function ensurePass(book) {
+  const saved = ls.get(LS.pass);
+  if (await passOk(saved, book)) return saved;
+  return new Promise((resolve) => {
+    G.show(); G.prog(null); G.btns([]);
+    G.msg(saved ? '合言葉が変わりました。新しい合言葉を入れてください。' : '合言葉を入れてください。<br><span class="s">この端末では最初の1回だけです。ひらがなでもローマ字でも入れられます。</span>');
+    G.form(true);
+    const f = $('#gForm');
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const v = normPass($('#gPass').value);
+      $('#gErr').hidden = true;
+      if (!v) return;
+      const btn = f.querySelector('button'); btn.disabled = true;
+      const ok = await passOk(v, book);
+      btn.disabled = false;
+      if (!ok) { $('#gErr').hidden = false; return; }
+      ls.set(LS.pass, v); $('#gPass').blur(); G.form(false); f.onsubmit = null;
+      resolve(v);
+    };
+  });
+}
+
+// ---------------------------------------------------------------- the book files (kept in Cache Storage by this page)
+async function fetchRemote() {
+  if (navigator.onLine === false) return null;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+const partReq = (book, p) => new Request(new URL(p.name + '?v=' + book.id, location.href).href);
+async function hasAllParts(book) {
+  try {
+    const c = await caches.open(BOOK_CACHE);
+    for (const p of book.parts) if (!(await c.match(partReq(book, p)))) return false;
+    return true;
+  } catch (e) { return false; }
+}
+class HashError extends Error {}
+async function downloadBook(book, onProgress) {
+  const c = await caches.open(BOOK_CACHE);
+  const total = book.parts.reduce((a, p) => a + p.size, 0);
+  let done = 0;
+  for (const p of book.parts) {
+    const req = partReq(book, p);
+    if (await c.match(req)) { done += p.size; onProgress(done, total); continue; }
+    const res = await fetch(p.name + '?v=' + book.id, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    let buf;
+    if (res.body && res.body.getReader) {
+      buf = new Uint8Array(p.size);
+      const rd = res.body.getReader();
+      let off = 0;
+      for (;;) {
+        const { done: end, value } = await rd.read();
+        if (end) break;
+        if (off + value.length > p.size) throw new HashError('size');
+        buf.set(value, off); off += value.length;
+        onProgress(done + off, total);
+      }
+      if (off !== p.size) throw new HashError('size');
+    } else {
+      buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.length !== p.size) throw new HashError('size');
+    }
+    if (hex(await crypto.subtle.digest('SHA-256', buf)) !== p.sha256) throw new HashError('hash');
+    await c.put(req, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream' } }));
+    done += p.size; onProgress(done, total);
+  }
+}
+async function keepOnly(book) {
+  const c = await caches.open(BOOK_CACHE);
+  const keep = new Set(book.parts.map((p) => partReq(book, p).url));
+  for (const r of await c.keys()) if (!keep.has(r.url)) await c.delete(r);
+}
+async function assemble(book, key) {
+  const c = await caches.open(BOOK_CACHE);
+  const out = new Uint8Array(book.size);
+  let off = 0;
+  for (const p of book.parts) {
+    const r = await c.match(partReq(book, p));
+    if (!r) throw new Error('missing ' + p.name);
+    const plain = await decrypt(key, new Uint8Array(await r.arrayBuffer()));
+    out.set(plain, off); off += plain.length;
+  }
+  if (off !== book.size) throw new Error('size');
+  return out;
+}
+function errText(e) {
+  if (e instanceof HashError) return 'GitHubのファイルの入れかえが、まだ終わっていないようです。数分たってから、もう一度押してください。';
+  if (e && e.name === 'QuotaExceededError') return '端末の空き容量が足りないようです。容量をあけてから、もう一度押してください。';
+  if (!navigator.onLine || (e && e.name === 'TypeError')) return 'ダウンロードが止まりました。電波のよい所で、もう一度押してください。';
+  return 'うまくいきませんでした（' + (e && e.message || e) + '）。もう一度押してください。';
+}
+async function installWithGate(book) {
+  for (;;) {
+    try {
+      G.msg('この端末に本を保存しています（約' + mb(book.download) + 'MB）。<br><span class="s">Wi-Fiがおすすめです。終わるまでこの画面のままにしてください。</span>');
+      G.btns([]); G.prog(0, '');
+      await downloadBook(book, (d, t) => G.prog(d / t, mb(d) + ' / ' + mb(t) + ' MB'));
+      G.prog(null);
+      return;
+    } catch (e) {
+      console.error(e);
+      G.prog(null); G.msg(errText(e));
+      await waitButton('もう一度');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- iPhone / iPad: use it from the home screen
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+async function adviseHomeScreen() {
+  if (!isIOS() || isStandalone() || ls.get(LS.safari)) return;
+  G.msg('ホーム画面に追加して使ってください。<ol><li>Safariの共有ボタン（□に↑）を押す</li><li>「ホーム画面に追加」→「追加」</li><li>ホーム画面にできたアイコンから開く</li></ol>' +
+    '<span class="s">Safariで開いたままだと、しばらく使わないうちに保存した本が消えることがあります。ホーム画面のアプリとSafariでは保存場所も別です。</span>');
+  await waitButton('Safariのまま使う', 'sub');
+  ls.set(LS.safari, '1');
+}
+
+// ---------------------------------------------------------------- banner / toast
+function banner(html, buttons, prog) {
+  $('#bnText').innerHTML = html;
+  $('#bnBar').hidden = prog == null;
+  if (prog != null) $('#bnBar i').style.width = (prog * 100).toFixed(1) + '%';
+  const box = $('#bnBtns'); box.innerHTML = '';
+  for (const [label, fn, cls] of buttons || []) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = cls || ''; b.onclick = fn; box.appendChild(b);
+  }
+  box.hidden = !(buttons && buttons.length);
+  $('#banner').hidden = false;
+}
+const hideBanner = () => { $('#banner').hidden = true; };
+let toastT = 0;
+function toast(text, ms = 2800) {
+  const t = $('#toast'); t.textContent = text; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+// ---------------------------------------------------------------- viewer
+const container = $('#viewerContainer'), viewerEl = $('#viewer');
+let pdfjsLib, V, pdfViewer, linkService, eventBus, pdfDoc, meta, curLoc = null, pageLabels = null;
+const coarse = matchMedia('(pointer: coarse)').matches;
+const MIN_SCALE = 0.25, MAX_SCALE = 6;
+
+// where to go back to after following a link, a しおり item or a page jump
+const hist = {
+  stack: [],
+  pushCurrentPosition() {
+    if (!curLoc) return;
+    const last = this.stack[this.stack.length - 1];
+    if (last && last.pageNumber === curLoc.pageNumber && Math.abs((last.top || 0) - (curLoc.top || 0)) < 8) return;
+    this.stack.push({ ...curLoc });
+    if (this.stack.length > 200) this.stack.shift();
+    updBack();
+  },
+  push() {}, pushPage() {}, forward() {},
+  back() { goBack(); },
+};
+function updBack() { $('#backBtn').disabled = hist.stack.length === 0; }
+function goBack() {
+  const loc = hist.stack.pop(); updBack();
+  if (!loc || !pdfViewer) return;
+  pdfViewer.scrollPageIntoView({ pageNumber: loc.pageNumber, destArray: [null, { name: 'XYZ' }, loc.left, loc.top, null], allowNegativeOffset: true });
+}
+function labelText(n) {
+  const l = pageLabels ? pageLabels[n - 1] : null;
+  if (!l) return n + 'ページ';
+  return /^\d+$/.test(l) ? '原本 p.' + l : l.replace(/-(\d+)$/, ' $1');
+}
+function updPage() {
+  if (!pdfViewer) return;
+  const n = pdfViewer.currentPageNumber;
+  $('#pageLabel').textContent = labelText(n);
+  $('#pageNum').textContent = n + ' / ' + pdfViewer.pagesCount;
+  if (byPage.has(n) && !ls.get(LS.tip)) {
+    ls.set(LS.tip, '1');
+    toast('□をタップすると × → ○ → △ → 空欄 と記録できます', 5000);
+  }
+}
+let posT = 0;
+function savePos() {
+  if (!curLoc || !pdfViewer) return;
+  ls.setJson(LS.pos, { page: curLoc.pageNumber, top: curLoc.top, left: curLoc.left, scale: pdfViewer.currentScaleValue });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') savePos(); });
+window.addEventListener('pagehide', savePos);
+
+// ---- ○ × △ marks on the progress boxes
+let marks = ls.json(LS.marks) || {};
+const ORDER = ['', 'x', 'o', 't'];
+const byPage = new Map();
+let BX = null;
+const PAD_X = 2.2, PAD_Y = 4.5;
+function initMarks(book) {
+  BX = book.boxes || null; byPage.clear();
+  if (!BX) return;
+  for (const r of BX.rows) { if (!byPage.has(r[1])) byPage.set(r[1], []); byPage.get(r[1]).push(r); }
+}
+const getMark = (id, k) => ((marks[id] || '   ')[k] || ' ').trim();
+function setMark(id, k, v) {
+  const a = (marks[id] || '   ').split(''); a[k] = v || ' ';
+  const s = a.join('');
+  if (s.trim()) marks[id] = s; else delete marks[id];
+  ls.setJson(LS.marks, marks);
+}
+function markSVG(st, w, h) {
+  const cx = w / 2, cy = h / 2;
+  let body = '';
+  if (st === 'o') body = `<circle cx="${cx}" cy="${cy}" r="4.15" fill="none" stroke="#e5383b" stroke-width="1.4"/>`;
+  else if (st === 'x') body = `<path d="M${cx - 3.6} ${cy - 3.6}L${cx + 3.6} ${cy + 3.6}M${cx + 3.6} ${cy - 3.6}L${cx - 3.6} ${cy + 3.6}" stroke="#2563c9" stroke-width="1.5" stroke-linecap="round"/>`;
+  else if (st === 't') body = `<path d="M${cx} ${cy - 4.3}L${cx + 4.5} ${cy + 3.4}L${cx - 4.5} ${cy + 3.4}Z" fill="none" stroke="#e08600" stroke-width="1.35" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
+}
+function addMarks(n) {
+  const rows = byPage.get(n);
+  if (!rows) return;
+  const pv = pdfViewer.getPageView(n - 1), div = pv && pv.div;
+  if (!div || div.querySelector('.pm-layer')) return;
+  const W = BX.W, H = BX.H, s = BX.size, w = s + 2 * PAD_X, h = s + 2 * PAD_Y;
+  const layer = document.createElement('div'); layer.className = 'pm-layer';
+  for (const [id, , top, xs, no] of rows) {
+    xs.forEach((x, k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pm';
+      b.dataset.id = id; b.dataset.k = k;
+      b.setAttribute('aria-label', 'No.' + no + ' ' + (k + 1) + '回目');
+      b.style.left = ((x - PAD_X) / W * 100) + '%'; b.style.top = ((top - PAD_Y) / H * 100) + '%';
+      b.style.width = (w / W * 100) + '%'; b.style.height = (h / H * 100) + '%';
+      b.innerHTML = markSVG(getMark(id, k), w, h);
+      layer.appendChild(b);
+    });
+  }
+  layer.addEventListener('click', (e) => {
+    const b = e.target.closest('.pm');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.id, k = +b.dataset.k;
+    const nx = ORDER[(ORDER.indexOf(getMark(id, k)) + 1) % ORDER.length];
+    setMark(id, k, nx);
+    b.innerHTML = markSVG(nx, w, h);
+  });
+  div.appendChild(layer);
+}
+
+async function loadLibs() {
+  pdfjsLib = await import('./pdf.min.js');
+  globalThis.pdfjsLib = pdfjsLib;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.js', location.href).href;
+  V = await import('./pdf_viewer.js');
+}
+async function openBook(data) {
+  eventBus = new V.EventBus();
+  linkService = new V.PDFLinkService({ eventBus, externalLinkTarget: V.LinkTarget.BLANK, externalLinkRel: 'noopener noreferrer' });
+  pdfViewer = new V.PDFViewer({
+    container, viewer: viewerEl, eventBus, linkService,
+    textLayerMode: 0, annotationMode: pdfjsLib.AnnotationMode.ENABLE, removePageBorders: true,
+    maxCanvasPixels: coarse ? 4194304 : 16777216,
+  });
+  linkService.setViewer(pdfViewer);
+  linkService.setHistory(hist);
+  pdfDoc = await pdfjsLib.getDocument({ data, useWasm: false, enableXfa: false }).promise;
+  const pos = ls.json(LS.pos);
+  const inited = new Promise((resolve) => {
+    eventBus.on('pagesinit', async () => {
+      try {
+        const labels = await pdfDoc.getPageLabels();
+        if (labels && labels.length === pdfDoc.numPages) { pageLabels = labels; pdfViewer.setPageLabels(labels); }
+      } catch (e) {}
+      pdfViewer.currentScaleValue = (pos && pos.scale) || 'page-width';
+      if (pos && pos.page) {
+        pdfViewer.scrollPageIntoView({ pageNumber: Math.min(Math.max(1, pos.page), pdfDoc.numPages),
+          destArray: [null, { name: 'XYZ' }, pos.left == null ? null : pos.left, pos.top == null ? null : pos.top, null], allowNegativeOffset: true });
+      }
+      updPage();
+      resolve();
+    });
+  });
+  eventBus.on('pagechanging', updPage);
+  eventBus.on('updateviewarea', ({ location: l }) => {
+    curLoc = { pageNumber: l.pageNumber, top: l.top, left: l.left };
+    clearTimeout(posT); posT = setTimeout(savePos, 500);
+  });
+  eventBus.on('pagerendered', ({ pageNumber }) => addMarks(pageNumber));
+  pdfViewer.setDocument(pdfDoc);
+  linkService.setDocument(pdfDoc, null);
+  await inited;
+}
+
+// ---- pinch to zoom (two fingers); ctrl + wheel / trackpad pinch on a computer
+let pz = null;
+const fdist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+container.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 2 || !pdfViewer) return;
+  e.preventDefault();
+  const [a, b] = e.touches, r = container.getBoundingClientRect();
+  const mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+  pz = { d0: Math.max(10, fdist(a, b)), mx, my, s0: pdfViewer.currentScale, f: 1 };
+  viewerEl.style.transformOrigin = (mx - r.left + container.scrollLeft) + 'px ' + (my - r.top + container.scrollTop) + 'px';
+}, { passive: false });
+container.addEventListener('touchmove', (e) => {
+  if (!pz || e.touches.length !== 2) return;
+  e.preventDefault();
+  const f = Math.min(MAX_SCALE / pz.s0, Math.max(MIN_SCALE / pz.s0, fdist(e.touches[0], e.touches[1]) / pz.d0));
+  pz.f = f;
+  viewerEl.style.transform = 'scale(' + f + ')';
+}, { passive: false });
+function endPinch(e) {
+  if (!pz || (e.touches && e.touches.length >= 2)) return;
+  const { f, mx, my } = pz; pz = null;
+  viewerEl.style.transform = ''; viewerEl.style.transformOrigin = '';
+  if (Math.abs(f - 1) > 0.02) pdfViewer.updateScale({ scaleFactor: f, origin: [mx, my], drawingDelay: -1 });
+}
+container.addEventListener('touchend', endPinch);
+container.addEventListener('touchcancel', endPinch);
+for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+container.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey || !pdfViewer) return;
+  e.preventDefault();
+  pdfViewer.updateScale({ scaleFactor: Math.exp(-e.deltaY / 250), origin: [e.clientX, e.clientY], drawingDelay: 250 });
+}, { passive: false });
+
+// ---------------------------------------------------------------- しおり, menu, page jump
+function showSheet(sel) { closeSheets(); $('#scrim').hidden = false; $(sel).hidden = false; }
+function closeSheets() { for (const s of document.querySelectorAll('.sheet, .dlg')) s.hidden = true; $('#scrim').hidden = true; }
+$('#scrim').onclick = closeSheets;
+for (const b of document.querySelectorAll('.sh-close')) b.onclick = closeSheets;
+$('#backBtn').onclick = goBack;
+
+let olBuilt = false;
+function olList(items, depth) {
+  const ul = document.createElement('ul'); ul.className = 'ol' + (depth ? ' sub' : '');
+  for (const it of items) {
+    const li = document.createElement('li');
+    const row = document.createElement('div'); row.className = 'ol-row';
+    const kids = it.items && it.items.length ? it.items : null;
+    const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'ol-tg' + (kids ? '' : ' none'); tg.textContent = '▸';
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'ol-a'; a.textContent = it.title;
+    row.append(tg, a); li.appendChild(row);
+    let sub = null;
+    const toggle = () => {
+      if (!sub) { sub = olList(kids, depth + 1); li.appendChild(sub); } else sub.hidden = !sub.hidden;
+      tg.textContent = sub.hidden ? '▸' : '▾';
+    };
+    if (kids) tg.onclick = toggle;
+    a.onclick = () => {
+      if (it.dest) { closeSheets(); linkService.goToDestination(it.dest); }
+      else if (it.url) window.open(it.url, '_blank', 'noopener');
+      else if (kids) toggle();
+    };
+    ul.appendChild(li);
+  }
+  return ul;
+}
+$('#olBtn').onclick = async () => {
+  if (!pdfDoc) return;
+  showSheet('#olSheet');
+  if (olBuilt) return;
+  olBuilt = true;
+  const body = $('#olBody');
+  const items = await pdfDoc.getOutline();
+  body.innerHTML = '';
+  if (!items || !items.length) { body.textContent = 'しおりがありません'; return; }
+  body.appendChild(olList(items, 0));
+};
+$('#menuBtn').onclick = () => {
+  if (meta) $('#miInfo').innerHTML = '<b>この端末の本</b><br>' + meta.label + '（' + meta.pages + 'ページ）<br>アプリ v' + APP_VERSION +
+    '<br><br>原本：いっしき（@issiki_kyoto）『入試数学難問の手引き』と、テーマ別6冊・定石まとめ。個人で使うために並べかえた版です。';
+  showSheet('#menuSheet');
+};
+$('#miWidth').onclick = () => { closeSheets(); if (pdfViewer) pdfViewer.currentScaleValue = 'page-width'; };
+$('#miFit').onclick = () => { closeSheets(); if (pdfViewer) pdfViewer.currentScaleValue = 'page-fit'; };
+$('#miToc').onclick = () => {
+  closeSheets();
+  if (!pdfViewer || !BX || !BX.rows.length) return;
+  hist.pushCurrentPosition();
+  pdfViewer.scrollPageIntoView({ pageNumber: BX.rows[0][1] });
+};
+$('#miUpdate').onclick = () => { closeSheets(); checkUpdate(true); };
+
+$('#pageBtn').onclick = () => {
+  if (!pdfViewer) return;
+  showSheet('#jumpDlg');
+  $('#jumpErr').hidden = true; $('#jumpChoice').innerHTML = '';
+  const inp = $('#jumpIn'); inp.value = ''; inp.focus();
+};
+$('#jumpForm').onsubmit = (e) => {
+  e.preventDefault();
+  const v = $('#jumpIn').value.normalize('NFKC').trim().replace(/^p\.?/i, '');
+  if (!v) return;
+  const total = pdfViewer.pagesCount;
+  const byLabel = pageLabels ? pageLabels.indexOf(v) + 1 : 0;
+  const byNum = /^\d+$/.test(v) && +v >= 1 && +v <= total ? +v : 0;
+  const go = (n) => { closeSheets(); linkService.goToPage(n); };
+  if (byLabel && byNum && byLabel !== byNum) {
+    const box = $('#jumpChoice'); box.innerHTML = '';
+    box.style.cssText = 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap';
+    for (const [t, n] of [['原本 p.' + v, byLabel], ['通しの ' + v + 'ページ', byNum]]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'g-btn sub'; b.textContent = t; b.onclick = () => go(n); box.appendChild(b);
+    }
+    return;
+  }
+  if (byLabel || byNum) go(byLabel || byNum);
+  else $('#jumpErr').hidden = false;
+};
+
+// ---------------------------------------------------------------- updates
+let updating = false;
+async function checkUpdate(manual) {
+  const remote = await fetchRemote();
+  if (!remote || !remote.book) { if (manual) toast('ネットにつながっていないため、確認できませんでした'); return; }
+  if (remote.app && remote.app !== APP_VERSION && swReg) swReg.update().catch(() => {});
+  if (meta && remote.book.id !== meta.id) offerUpdate(remote.book);
+  else if (manual) toast(remote.app && remote.app !== APP_VERSION ? 'アプリを新しくしています…' : 'いまの版が最新です');
+}
+function offerUpdate(book) {
+  if (updating) return;
+  banner('新しい版があります（' + book.label + '、約' + mb(book.download) + 'MB）。', [['更新する', () => runUpdate(book), 'main'], ['あとで', hideBanner]]);
+}
+async function runUpdate(book) {
+  updating = true;
+  try {
+    banner('新しい版を保存しています… 終わるまで、このまま読めます。', [], 0);
+    await downloadBook(book, (d, t) => banner('新しい版を保存しています… 終わるまで、このまま読めます。', [], d / t));
+    ls.setJson(LS.meta, book);
+    savePos();
+    await keepOnly(book).catch(() => {});
+    banner('新しい版にしました。開き直します…', []);
+    await sleep(600);
+    location.reload();
+  } catch (e) {
+    console.error(e);
+    updating = false;
+    banner(errText(e), [['もう一度', () => runUpdate(book), 'main'], ['あとで', hideBanner]]);
+  }
+}
+
+// ---------------------------------------------------------------- start
+async function main() {
+  const remoteP = fetchRemote();
+  const libsP = loadLibs();
+  meta = ls.json(LS.meta);
+  const lost = !!meta && !(await hasAllParts(meta));        // the device removed the stored book
+  if (lost) meta = null;
+  if (!meta) {
+    const remote = await remoteP;
+    if (!remote || !remote.book) {
+      G.msg(lost ? '保存していた本が、端末の都合で消えています。インターネットにつないで開き直すと、もう一度保存します。'
+                 : '最初の1回は、インターネットにつないだ状態で開いてください。');
+      await waitButton('もう一度');
+      location.reload();
+      return;
+    }
+    await adviseHomeScreen();
+    await ensurePass(remote.book);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    await installWithGate(remote.book);
+    meta = remote.book;
+    ls.setJson(LS.meta, meta);
+    await keepOnly(meta).catch(() => {});
+  }
+  const pass = await ensurePass(meta);
+  G.msg('本を開いています…'); G.btns([]); G.prog(null);
+  initMarks(meta);
+  const [data] = await Promise.all([deriveKey(pass, meta.kdf).then((k) => assemble(meta, k)), libsP]);
+  await openBook(data);
+  G.hide();
+  docReady = true;
+  container.focus({ preventScroll: true });
+  const remote = await remoteP;
+  if (remote && remote.book && remote.book.id !== meta.id) offerUpdate(remote.book);
+  if (remote && remote.app && remote.app !== APP_VERSION && swReg) swReg.update().catch(() => {});
+}
+main().catch((e) => {
+  console.error(e);
+  G.show(); G.prog(null); G.form(false);
+  G.msg('開けませんでした（' + (e && e.message || e) + '）。');
+  G.btns([['再読み込み', () => location.reload()]]);
+});
+</script>
+</body>
+</html>
